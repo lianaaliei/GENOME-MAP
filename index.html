@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GENOME MAP — Interactive Genetics Atlas</title>
+<meta name="description" content="Interactive, educational genetics atlas: 3D DNA helix, live human gene data from Ensembl, chromosomes, mutations and inheritance.">
+<meta name="theme-color" content="#5b4cf0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235b4cf0'/%3E%3Cpath d='M10 5c0 8 12 14 12 22M22 5c0 8-12 14-12 22' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f4ff;--bg2:#ecebff;--dot:rgba(91,76,240,.13);
+  --panel:rgba(255,255,255,.78);--panel-solid:#fff;--line:rgba(91,76,240,.14);
+  --ink:#1b1840;--ink2:#4a4673;--ink3:#8783ad;
+  --v:#5b4cf0;--v2:#8b7dff;--vsoft:rgba(91,76,240,.10);
+  --A:#ff4f7b;--T:#35c6f4;--C:#2fe0b5;--G:#ffc53d;--U:#b98bff;
+  --shadow:0 10px 40px rgba(40,30,120,.12),0 2px 8px rgba(40,30,120,.06);
+  --r:20px;--mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --editor-h:118px;
+}
+body.dark{
+  --bg:#07071a;--bg2:#0d0c2a;--dot:rgba(139,125,255,.16);
+  --panel:rgba(18,17,48,.72);--panel-solid:#14133a;--line:rgba(139,125,255,.22);
+  --ink:#eeeaff;--ink2:#b9b3e6;--ink3:#7c77ad;--vsoft:rgba(139,125,255,.16);
+  --shadow:0 10px 50px rgba(0,0,0,.5),0 0 0 1px rgba(139,125,255,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);overflow:hidden;-webkit-font-smoothing:antialiased;transition:background .4s,color .4s}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 1.6px) 0 0/22px 22px,
+  radial-gradient(1200px 700px at 70% 20%,var(--bg2),transparent 70%),
+  radial-gradient(900px 600px at 10% 90%,rgba(255,79,123,.06),transparent 70%);
+  animation:drift 60s linear infinite}
+body.dark .bgfx{background:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 1.6px) 0 0/22px 22px,
+  radial-gradient(1000px 700px at 60% 30%,rgba(91,76,240,.28),transparent 70%),
+  radial-gradient(800px 600px at 10% 90%,rgba(53,198,244,.12),transparent 70%),
+  radial-gradient(700px 500px at 95% 80%,rgba(255,79,123,.10),transparent 70%)}
+@keyframes drift{to{background-position:220px 220px,0 0,0 0}}
+.app{position:relative;z-index:1;height:100vh;height:100dvh;display:flex;flex-direction:column}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:14px;padding:14px 18px 0;flex:none;position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:16px;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--shadow);border:1px solid var(--line)}
+.brand svg{flex:none}
+.brand b{font-size:17px;letter-spacing:-.02em;font-weight:800}
+.brand small{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);font-size:12px;color:var(--ink2);box-shadow:var(--shadow);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#20c997;box-shadow:0 0 0 0 rgba(32,201,151,.6);animation:ping 2s infinite}
+.pill.off i{background:#f59f00;animation:none}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(32,201,151,.55)}70%{box-shadow:0 0 0 8px rgba(32,201,151,0)}100%{box-shadow:0 0 0 0 rgba(32,201,151,0)}}
+.spacer{flex:1}
+.tools{display:flex;gap:8px}
+.ibtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:grid;place-items:center;box-shadow:var(--shadow);color:var(--ink2);transition:transform .15s,color .2s,background .2s}
+.ibtn:hover{color:var(--v);transform:translateY(-1px)}
+.ibtn.on{background:var(--v);color:#fff;border-color:var(--v)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel-solid);font-size:13px;font-weight:600;color:var(--ink);transition:all .15s}
+.btn:hover{border-color:var(--v);color:var(--v)}
+.btn.pri{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(91,76,240,.35)}
+.btn.pri:hover{color:#fff;filter:brightness(1.08)}
+.btn svg{flex:none}
+
+/* main stage */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr) 250px;gap:16px;padding:14px 18px}
+.panel{background:var(--panel);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;flex:none}
+.ph h2{margin:0;font-size:13px;font-weight:700;color:var(--v);letter-spacing:.02em}
+.body{padding:0 16px 16px;overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
