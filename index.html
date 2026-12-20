@@ -213,3 +213,85 @@ select.input{padding:0 10px}
   .main{display:flex;flex-direction:column;padding:10px 12px;gap:12px}
   .stage{height:52vh;min-height:320px;flex:none;order:-1}
   .ctrl-panel{max-height:none}
+  .ctrl-panel .body{overflow:visible}
+  .ctrl-panel .tabs{display:none}
+  .editor{margin:0 12px 84px}
+  .ed-body{max-height:110px}
+  .mnav{display:flex;position:fixed;left:10px;right:10px;bottom:10px;z-index:20;justify-content:space-around;padding:6px;border-radius:20px;background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .mnav button{flex:1;min-height:52px;border:0;background:transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:700;color:var(--ink3)}
+  .mnav button.on{color:var(--v);background:var(--vsoft)}
+  .mobile-only{display:block}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bgfx"></div>
+<div class="splash" id="splash" role="presentation">
+  <div class="in">
+    <svg width="76" height="76" viewBox="0 0 48 48" fill="none" stroke="#5b4cf0" stroke-width="3" stroke-linecap="round"><path d="M14 6c0 12 20 24 20 36"/><path d="M34 6c0 12-20 24-20 36"/></svg>
+    <div style="font-weight:800;font-size:22px;letter-spacing:-.02em">genome map</div>
+    <div class="t" id="splashT"></div>
+  </div>
+</div>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="url(#lg)"/><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b4cf0"/><stop offset="1" stop-color="#35c6f4"/></linearGradient></defs><path d="M17 9c0 10 14 20 14 30M31 9c0 10-14 20-14 30" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M19 16h10M19 32h10M22 24h4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".8"/></svg>
+      <div><b>genome map</b><small>Interactive Genetics Atlas</small></div>
+    </div>
+    <div class="pill off" id="status"><i></i><span id="statusT">Connecting to Ensembl…</span></div>
+    <div class="spacer"></div>
+    <div class="tools">
+      <button class="ibtn" id="bHelp" aria-label="About and help" title="About"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></button>
+      <button class="ibtn hide-m" id="bFit" aria-label="Fit to screen" title="Fit to screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button class="ibtn hide-m" id="bFull" aria-label="Fullscreen" title="Fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+      <button class="ibtn" id="bDark" aria-label="Toggle dark mode" title="Dark mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="panel ctrl-panel" aria-label="Viewing controls">
+      <div class="ph"><h2>Viewing Controls</h2><span class="muted" id="tabName">DNA</span></div>
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="body" id="pbody"></div>
+    </section>
+
+    <section class="stage" aria-label="DNA double helix">
+      <canvas id="helix"></canvas>
+      <div class="stage-hud"><b id="hudName">BRCA1</b><br><span id="hudInfo">window 1–36 of 120 bp</span></div>
+      <div class="banner" id="banner">Offline – using saved data</div>
+      <div class="tip" id="tip"></div>
+      <div class="mini-legend"><span><i style="background:var(--A)"></i>A</span><span><i style="background:var(--T)"></i>T</span><span><i style="background:var(--C)"></i>C</span><span><i style="background:var(--G)"></i>G</span></div>
+      <div class="stage-ctl">
+        <button class="ibtn" id="zIn" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="ibtn" id="zOut" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      </div>
+    </section>
+
+    <aside class="panel legend-panel" aria-label="Legend">
+      <div class="ph"><h2>Nucleotide Legend</h2></div>
+      <div class="body">
+        <div class="leg">
+          <div><i style="background:var(--A)"></i>A <em>Adenine</em></div>
+          <div><i style="background:var(--T)"></i>T <em>Thymine</em></div>
+          <div><i style="background:var(--C)"></i>C <em>Cytosine</em></div>
+          <div><i style="background:var(--G)"></i>G <em>Guanine</em></div>
+          <div><i style="background:var(--U)"></i>U <em>Uracil (RNA)</em></div>
+        </div>
+        <div class="sec" style="margin-top:18px"><h3>Annotation</h3>
+          <div class="leg">
+            <div><i style="background:linear-gradient(135deg,var(--v),var(--v2))"></i>Backbone <em>sugar–phosphate</em></div>
+            <div><i style="background:rgba(139,125,255,.35)"></i>Selection</div>
+            <div><i style="background:#ff2d55;box-shadow:0 0 10px #ff2d55"></i>Mutation</div>
+          </div>
+        </div>
+        <div class="sec" style="margin-top:18px"><h3>Pairing rules</h3>
+          <p class="note" style="margin:0">A pairs with T by two hydrogen bonds. C pairs with G by three, so GC-rich DNA is more stable.</p>
+        </div>
+        <div class="sec" style="margin-top:18px"><h3>Gene of the day</h3>
+          <div class="card" id="gotd"><span class="muted">Loading…</span></div>
+        </div>
+      </div>
+    </aside>
+  </main>
