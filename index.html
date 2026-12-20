@@ -141,3 +141,75 @@ select.input{padding:0 10px}
 #seqView i{display:inline-block;width:.6em}
 #seqEdit{display:none;flex:1;min-height:60px;background:transparent;border:0;outline:none;resize:none;color:#fff;font-family:var(--mono);font-size:13px;line-height:1.75;letter-spacing:.06em}
 .editor.editing #seqView{display:none}.editor.editing #seqEdit{display:block}
+
+/* punnett */
+.pun{display:grid;gap:4px;margin-top:8px}
+.pun div{display:grid;place-items:center;min-height:44px;border-radius:10px;font-family:var(--mono);font-weight:800;font-size:13px;background:var(--panel-solid);border:1px solid var(--line);animation:pop .4s both}
+.pun .h{background:var(--vsoft);color:var(--v);border-color:transparent}
+.pun .dom{background:linear-gradient(135deg,rgba(91,76,240,.16),rgba(53,198,244,.16))}
+.pun .rec{background:linear-gradient(135deg,rgba(255,79,123,.16),rgba(255,197,61,.16))}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.dots i{width:9px;height:9px;border-radius:50%;animation:pop .25s both}
+.ratio{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px;margin-top:8px}
+.ratio .bar{height:8px}
+
+/* chromosomes */
+#karyo{width:100%;display:block}
+.chr{cursor:pointer;transition:opacity .2s}
+.chr:hover rect{stroke:var(--v);stroke-width:2}
+
+/* mutation compare */
+.cmp{display:grid;gap:8px;margin-top:8px}
+.cmp .card{padding:10px}
+.cmp label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:700;margin-bottom:4px}
+.seq{font-family:var(--mono);font-size:12px;word-break:break-all;line-height:1.7}
+.seq .m{background:var(--A);color:#fff;border-radius:3px;padding:0 1px}
+.seq .cd{background:var(--vsoft);border-radius:3px}
+
+/* gene structure */
+#gstruct{width:100%;height:auto;display:block}
+.track{position:relative;height:66px;border-radius:12px;background:var(--panel-solid);border:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+.track-in{position:relative;height:100%;min-width:100%}
+.gbtn{position:absolute;height:22px;border-radius:6px;border:0;font-size:10px;font-weight:800;font-family:var(--mono);color:#fff;padding:0 6px;white-space:nowrap;overflow:hidden;min-width:8px}
+.gbtn.pc{background:var(--v)}.gbtn.ot{background:#a9a6c9}.gbtn.cur{background:var(--A);box-shadow:0 0 0 3px rgba(255,79,123,.3)}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,8,40,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;place-items:center;padding:18px}
+.modal.on{display:grid}
+.modal .card{max-width:520px;width:100%;padding:22px;border-radius:22px;max-height:85vh;overflow:auto}
+.modal h2{margin:0 0 6px;font-size:20px}
+.modal p{font-size:14px;line-height:1.6;color:var(--ink2)}
+
+/* splash */
+.splash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--bg);transition:opacity .6s,visibility .6s}
+.splash.off{opacity:0;visibility:hidden}
+.splash .in{display:grid;justify-items:center;gap:14px}
+.splash path{stroke-dasharray:120;stroke-dashoffset:120;animation:draw 1.1s ease forwards}
+.splash path:nth-child(2){animation-delay:.15s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.splash .t{font-family:var(--mono);font-size:12px;color:var(--ink3);letter-spacing:.12em;text-transform:uppercase;min-height:1.4em}
+
+/* mobile nav */
+.mnav{display:none}
+.mobile-only{display:none}
+
+@media (max-width:1100px){
+  .main{grid-template-columns:320px minmax(0,1fr)}
+  .legend-panel{display:none}
+  .stage .mini-legend{display:flex}
+}
+.mini-legend{display:none;position:absolute;left:12px;bottom:12px;gap:6px;flex-wrap:wrap}
+.mini-legend span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:99px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);font-size:11px;font-weight:700}
+.mini-legend i{width:10px;height:10px;border-radius:3px}
+@media (max-width:760px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100dvh}
+  .top{padding:10px 12px 0;gap:8px}
+  .brand{padding:6px 10px 6px 8px}
+  .brand small{display:none}
+  .top .pill{display:none}
+  .tools .ibtn.hide-m{display:none}
+  .ibtn{width:44px;height:44px}
+  .main{display:flex;flex-direction:column;padding:10px 12px;gap:12px}
+  .stage{height:52vh;min-height:320px;flex:none;order:-1}
+  .ctrl-panel{max-height:none}
