@@ -512,3 +512,63 @@ function setSeq(seq,name,keepEditor){
   GM.onSeq.forEach(function(f){try{f()}catch(e){}});
 }
 GM.setSeq=setSeq;GM.onSeq=[];GM.renderSeq=renderSeq;GM.renderSel=renderSel;GM.updHud=updHud;GM.clampOff=clampOff;
+
+/* ---------- tabs framework ---------- */
+var TABS=[["DNA","dna"],["Genes","gene"],["Chromosomes","chr"],["Mutations","mut"],["Inheritance","inh"]];
+GM.panels={};
+function buildTabs(){
+  $("tabs").innerHTML=TABS.map(function(t){return '<button class="tab'+(t[0]===S.tab?" on":"")+'" role="tab" data-t="'+t[0]+'">'+t[0]+"</button>"}).join("");
+  $("mnav").innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'" class="'+(t[0]===S.tab?"on":"")+'">'+ic(t[1],20)+"<span>"+(t[0]==="Chromosomes"?"Chromo":t[0]==="Inheritance"?"Inherit":t[0])+"</span></button>"}).join("");
+}
+function go(t){
+  S.tab=t;buildTabs();$("tabName").textContent=t;
+  var p=GM.panels[t];$("pbody").innerHTML="";if(p)p($("pbody"));$("pbody").scrollTop=0;
+}
+GM.go=go;
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-t]");if(b&&(b.parentElement.id==="tabs"||b.parentElement.id==="mnav")){go(b.dataset.t);if(window.innerWidth<=760)$("pbody").scrollIntoView({behavior:"smooth",block:"start"})}});
+
+/* ---------- DNA tools ---------- */
+var CODON={};(function(){var b="TCAG",aa="FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG";var n=0;for(var i=0;i<4;i++)for(var j=0;j<4;j++)for(var k=0;k<4;k++)CODON[b[i]+b[j]+b[k]]=aa[n++]})();
+var AA3={A:"Ala",R:"Arg",N:"Asn",D:"Asp",C:"Cys",E:"Glu",Q:"Gln",G:"Gly",H:"His",I:"Ile",L:"Leu",K:"Lys",M:"Met",F:"Phe",P:"Pro",S:"Ser",T:"Thr",W:"Trp",Y:"Tyr",V:"Val","*":"Stop"};
+var AACOL={hyd:"#7b6cf6",pol:"#22b8cf",pos:"#4dabf7",neg:"#ff6b6b",stop:"#495057",spec:"#f59f00"};
+function aaClass(a){if(a==="*")return"stop";if("AVILMFWC".indexOf(a)>-1)return"hyd";if("KRH".indexOf(a)>-1)return"pos";if("DE".indexOf(a)>-1)return"neg";if("GP".indexOf(a)>-1)return"spec";return"pol"}
+function revcomp(s){return s.split("").reverse().map(function(c){return COMP[c]}).join("")}
+function transcribe(s){return s.replace(/T/g,"U")}
+function translate(s,frame){var p="";for(var i=frame||0;i+3<=s.length;i+=3)p+=CODON[s.substr(i,3)]||"X";return p}
+function gc(s){if(!s.length)return 0;var n=0;for(var i=0;i<s.length;i++)if(s[i]==="G"||s[i]==="C")n++;return n/s.length*100}
+function tm(s){var c={A:0,T:0,G:0,C:0};for(var i=0;i<s.length;i++)c[s[i]]++;var N=s.length;if(N<14)return 2*(c.A+c.T)+4*(c.G+c.C);return 64.9+41*(c.G+c.C-16.4)/N}
+GM.revcomp=revcomp;GM.transcribe=transcribe;GM.translate=translate;GM.AA3=AA3;GM.aaClass=aaClass;GM.AACOL=AACOL;GM.CODON=CODON;
+function aaChips(p,max){return p.slice(0,max||60).split("").map(function(a,i){return '<span title="'+AA3[a]+'" style="background:'+AACOL[aaClass(a)]+';animation-delay:'+(i*12)+'ms">'+AA3[a]+"</span>"}).join("")}
+GM.aaChips=aaChips;
+function toggleRow(label,key,l,r){return '<div class="row"><span>'+label+'</span><div class="sw">'+l+'<button class="toggle" role="switch" data-k="'+key+'" aria-checked="'+(!!S[key])+'" aria-label="'+label+'"></button>'+r+"</div></div>"}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".toggle[data-k]");if(!t)return;var k=t.dataset.k;S[k]=!S[k];t.setAttribute("aria-checked",S[k]);if(k==="fun"){cset("fun",S.fun)}});
+GM.panels.DNA=function(el){
+  var s=S.seq,g=gc(s),c={A:0,T:0,G:0,C:0};for(var i=0;i<s.length;i++)c[s[i]]++;
+  var circ=2*Math.PI*30;
+  el.innerHTML=
+  '<div class="sec"><h3>Display</h3>'+toggleRow("Primary Strand","primary","Hide","Show")+toggleRow("Complement Strand","comp","Hide","Show")+toggleRow("Display Mode","fun","Science","Fun")+toggleRow("5\u2032 to 3\u2032 Labels","labels","Hide","Show")+toggleRow("Auto-rotate","auto","Off","On")+'</div>'+
+  '<div class="sec"><h3>Sequence tools</h3><div class="grid2">'+
+  '<button class="btn" id="tRnd">'+ic("rnd",15)+'Random</button><button class="btn" id="tRev">'+ic("flip",15)+'Rev. complement</button>'+
+  '<button class="btn" id="tTr">mRNA</button><button class="btn pri" id="tTl">'+ic("play",14)+'Translate</button></div></div>'+
+  '<div class="sec" id="tOut"></div>'+
+  '<div class="sec"><h3>Composition</h3><div class="card"><div class="gauge"><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="30" fill="none" stroke="var(--vsoft)" stroke-width="9"/><circle cx="38" cy="38" r="30" fill="none" stroke="url(#gg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+circ+'" stroke-dashoffset="'+circ+'" transform="rotate(-90 38 38)" id="gArc" style="transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)"/><defs><linearGradient id="gg"><stop offset="0" stop-color="#2fe0b5"/><stop offset="1" stop-color="#ffc53d"/></linearGradient></defs></svg><div><div class="big">'+g.toFixed(1)+'%</div><div class="muted">GC content · Tm ≈ '+tm(s).toFixed(1)+' °C</div></div></div>'+
+  '<div class="bar" style="margin-top:12px">'+["A","T","C","G"].map(function(b){return '<i style="width:0;background:'+COL[b]+'" data-w="'+(c[b]/s.length*100)+'"></i>'}).join("")+'</div>'+
+  '<div class="ratio" style="grid-template-columns:repeat(4,1fr);gap:4px">'+["A","T","C","G"].map(function(b){return '<span style="font-family:var(--mono);font-weight:700;color:'+COL[b]+'">'+b+" "+c[b]+"</span>"}).join("")+'</div></div></div>'+
+  '<div class="sec"><h3>Did you know</h3><p class="note">Your cells hold about 3.1 billion base pairs. Stretched out, the DNA in one cell would be roughly 2 metres long, yet it packs into a nucleus about 6 µm wide.</p></div>';
+  requestAnimationFrame(function(){var a=$("gArc");if(a)a.style.strokeDashoffset=circ*(1-g/100);el.querySelectorAll(".bar i[data-w]").forEach(function(x){x.style.width=x.dataset.w+"%"})});
+  var out=$("tOut");
+  $("tRnd").onclick=function(){var b="ACGT",r="ATG";for(var i=0;i<87;i++)r+=b[Math.random()*4|0];setSeq(r+"TAA","random_sequence");go("DNA")};
+  $("tRev").onclick=function(){setSeq(revcomp(S.seq),S.name.replace(/_revcomp$/,"")+"_revcomp");go("DNA")};
+  $("tTr").onclick=function(){var m=transcribe(S.seq);out.innerHTML='<h3>mRNA (5\u2032 to 3\u2032)</h3><div class="card seq">'+m.split("").map(function(c){return '<span style="color:'+(COL[c])+';font-weight:700">'+c+"</span>"}).join("")+'</div><p class="muted">Transcription swaps thymine (T) for uracil (U).</p>'};
+  $("tTl").onclick=function(){
+    var html='<h3>Protein · 3 reading frames</h3>';
+    for(var f=0;f<3;f++){var p=translate(S.seq,f);html+='<div class="card" style="margin-bottom:8px"><div class="muted" style="margin-bottom:6px">Frame +'+(f+1)+" · "+p.length+' aa</div><div class="aa">'+aaChips(p,40)+"</div></div>"}
+    out.innerHTML=html+'<p class="muted">Each group of three bases (a codon) codes for one amino acid. Stop codons end the chain.</p>';
+  };
+};
+GM.onSeq.push(function(){if(S.tab==="DNA")go("DNA")});
+
+/* ---------- init ---------- */
+S.dark=!!cget("dark");if(S.dark){document.body.classList.add("dark");$("bDark").classList.add("on")}
+S.fun=!!cget("fun");
+GM.start=function(){resize();renderSeq();buildTabs();go("DNA");requestAnimationFrame(loop)};
