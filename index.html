@@ -429,3 +429,86 @@ function draw(t){
     particles=particles.filter(function(p){return p.y>-10});
   }else particles=[];
 }
+var last=0,lowEnd=(navigator.hardwareConcurrency||4)<=4&&window.innerWidth<700;
+function loop(t){
+  requestAnimationFrame(loop);
+  if(document.hidden)return;
+  if(lowEnd&&t-last<32)return;
+  var dt=Math.min(64,t-(last||t));last=t;
+  if(S.auto&&!drag)S.rot+=dt*0.0007;
+  var now=Date.now();for(var k in S.flash){if(S.flash[k]<now)delete S.flash[k]}
+  draw(t);
+}
+/* interaction */
+var drag=null,pinch=null,tip=$("tip");
+function hit(x,y){var best=-1,bd=1e9;pts.forEach(function(p){var d=Math.abs(p.y-y);var minx=Math.min(p.x1,p.x2)-14,maxx=Math.max(p.x1,p.x2)+14;if(x>=minx&&x<=maxx&&d<bd){bd=d;best=p.i}});return bd<16?best:-1}
+cv.addEventListener("pointerdown",function(e){cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,rot:S.rot,off:S.off,moved:false};cv.classList.add("drag")});
+cv.addEventListener("pointermove",function(e){
+  var r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(drag&&!pinch){
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+    S.rot=drag.rot+dx*0.012;
+    var sp=Math.min((H-60)/S.win,26)*S.zoom;S.off=Math.round(drag.off-dy/sp);clampOff();updHud();
+    return;
+  }
+  var h=hit(x,y);setHover(h);
+  if(h>=0){var b=S.seq[h];tip.textContent="Position "+(h+1)+" · "+b+"–"+COMP[b];tip.style.left=Math.min(x+14,W-150)+"px";tip.style.top=(y-34)+"px";tip.classList.add("on")}else tip.classList.remove("on");
+});
+function endDrag(e){if(drag&&!drag.moved){var r=cv.getBoundingClientRect();var h=hit(e.clientX-r.left,e.clientY-r.top);if(h>=0){S.sel=[h,h];renderSel()}}drag=null;cv.classList.remove("drag")}
+cv.addEventListener("pointerup",endDrag);cv.addEventListener("pointercancel",function(){drag=null;cv.classList.remove("drag")});
+cv.addEventListener("pointerleave",function(){setHover(-1);tip.classList.remove("on")});
+cv.addEventListener("wheel",function(e){e.preventDefault();if(e.ctrlKey){zoomBy(e.deltaY<0?1.1:0.9)}else{S.off+=e.deltaY>0?2:-2;clampOff();updHud()}},{passive:false});
+cv.addEventListener("touchstart",function(e){if(e.touches.length===2){var a=e.touches[0],b=e.touches[1];pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z:S.zoom}}},{passive:true});
+cv.addEventListener("touchmove",function(e){if(pinch&&e.touches.length===2){var a=e.touches[0],b=e.touches[1];S.zoom=Math.max(0.5,Math.min(2.4,pinch.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.d))}},{passive:true});
+cv.addEventListener("touchend",function(e){if(e.touches.length<2)pinch=null},{passive:true});
+function zoomBy(f){S.zoom=Math.max(0.5,Math.min(2.4,S.zoom*f))}
+$("zIn").onclick=function(){zoomBy(1.15)};$("zOut").onclick=function(){zoomBy(1/1.15)};
+$("bFit").onclick=function(){S.zoom=1;S.off=0;S.rot=0;updHud()};
+$("bFull").onclick=function(){var d=document.documentElement;if(!document.fullscreenElement){(d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d)}else{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}};
+$("bDark").onclick=function(){S.dark=!S.dark;document.body.classList.toggle("dark",S.dark);$("bDark").classList.toggle("on",S.dark);cset("dark",S.dark)};
+$("bHelp").onclick=function(){$("about").classList.add("on")};
+$("aboutClose").onclick=function(){$("about").classList.remove("on")};
+$("about").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on")});
+
+/* ---------- editor ---------- */
+var view=$("seqView"),edit=$("seqEdit"),editor=$("editor");
+function renderSeq(){
+  var h="";for(var i=0;i<S.seq.length;i++){if(i&&i%10===0)h+="<i></i>";h+='<span class="b-'+S.seq[i]+'" data-i="'+i+'">'+S.seq[i]+"</span>"}
+  view.innerHTML=h;$("edLen").textContent=S.seq.length;$("edName").textContent=S.name;$("hudName").textContent=S.name.replace(/_/g," ");
+  renderSel();updHud();
+}
+function renderSel(){
+  var sp=view.children,a=S.sel?S.sel[0]:-1,b=S.sel?S.sel[1]:-2;
+  for(var k=0;k<sp.length;k++){var el=sp[k];if(el.tagName!=="SPAN")continue;var i=+el.dataset.i;el.classList.toggle("hl",i>=a&&i<=b)}
+  $("edSel").textContent=S.sel?(S.sel[0]+1)+"–"+(S.sel[1]+1)+" nt":"None";
+}
+function setHover(h){
+  if(h===S.hover)return;var o=view.querySelector(".hov");if(o)o.classList.remove("hov");S.hover=h;
+  if(h>=0){var el=view.querySelector('[data-i="'+h+'"]');if(el){el.classList.add("hov")}}
+  $("edHov").textContent=h>=0?"nt "+(h+1)+" ("+S.seq[h]+")":"None";
+}
+function updHud(){var n=S.seq.length;$("hudInfo").textContent="window "+(S.off+1)+"–"+Math.min(n,S.off+S.win)+" of "+n+" bp";}
+view.addEventListener("mouseup",function(){
+  var s=window.getSelection();if(!s||s.isCollapsed)return;
+  var a=s.anchorNode&&s.anchorNode.parentElement,b=s.focusNode&&s.focusNode.parentElement;
+  if(!a||!b||a.dataset.i==null||b.dataset.i==null)return;
+  var i=+a.dataset.i,j=+b.dataset.i;S.sel=[Math.min(i,j),Math.max(i,j)];S.off=Math.max(0,S.sel[0]-4);clampOff();renderSel();updHud();
+});
+view.addEventListener("click",function(e){var i=e.target.dataset&&e.target.dataset.i;if(i==null)return;var s=window.getSelection();if(s&&!s.isCollapsed)return;i=+i;S.sel=[i,i];S.off=Math.max(0,i-Math.floor(S.win/2));clampOff();renderSel();updHud()});
+view.addEventListener("mouseover",function(e){var i=e.target.dataset&&e.target.dataset.i;if(i!=null)setHover(+i)});
+$("edToggle").onclick=function(){
+  var on=!editor.classList.contains("editing");
+  if(on){edit.value=S.seq;editor.classList.add("editing");this.textContent="Done";edit.focus()}
+  else{editor.classList.remove("editing");this.textContent="Edit"}
+};
+edit.addEventListener("input",function(){
+  var v=edit.value.toUpperCase().replace(/U/g,"T").replace(/[^ACGT]/g,"");
+  if(v!==edit.value){var p=edit.selectionStart;edit.value=v;edit.selectionStart=edit.selectionEnd=Math.min(p,v.length)}
+  if(v.length){setSeq(v,S.name.indexOf("custom")>-1?S.name:"custom_sequence",true)}
+});
+function setSeq(seq,name,keepEditor){
+  S.seq=seq.toUpperCase().replace(/[^ACGT]/g,"")||SAMPLE;S.name=name||"sequence";S.sel=null;S.off=0;S.flash={};
+  renderSeq();if(!keepEditor&&editor.classList.contains("editing")){edit.value=S.seq}
+  GM.onSeq.forEach(function(f){try{f()}catch(e){}});
+}
+GM.setSeq=setSeq;GM.onSeq=[];GM.renderSeq=renderSeq;GM.renderSel=renderSel;GM.updHud=updHud;GM.clampOff=clampOff;
