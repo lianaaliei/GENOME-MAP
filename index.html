@@ -572,3 +572,75 @@ GM.onSeq.push(function(){if(S.tab==="DNA")go("DNA")});
 S.dark=!!cget("dark");if(S.dark){document.body.classList.add("dark");$("bDark").classList.add("on")}
 S.fun=!!cget("fun");
 GM.start=function(){resize();renderSeq();buildTabs();go("DNA");requestAnimationFrame(loop)};
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var GM=window.GM,S=GM.S,$=function(id){return document.getElementById(id)},esc=GM.esc,ic=GM.ic;
+var API="https://rest.ensembl.org";
+var NOTES={
+  BRCA1:"DNA repair. Inherited variants raise breast and ovarian cancer risk.",
+  BRCA2:"DNA repair partner of BRCA1, linked to inherited cancer risk.",
+  TP53:"The 'guardian of the genome', a tumour suppressor mutated in many cancers.",
+  CFTR:"Chloride channel. Variants cause cystic fibrosis.",
+  HBB:"Beta-globin in haemoglobin. One substitution causes sickle-cell trait and disease.",
+  INS:"Encodes insulin, the hormone that controls blood sugar.",
+  APOE:"Lipid transport. Its variants are studied in cholesterol and Alzheimer's risk.",
+  FOXP2:"Transcription factor involved in speech and language development.",
+  HTT:"Huntingtin. A CAG repeat expansion causes Huntington's disease.",
+  DMD:"Dystrophin, one of the largest human genes. Variants cause muscular dystrophy.",
+  MYH7:"Cardiac myosin. Variants are a common cause of hypertrophic cardiomyopathy.",
+  LCT:"Lactase. Nearby variants keep milk digestion going into adulthood.",
+  OCA2:"Pigmentation. Variants near it (HERC2) strongly shape eye colour.",
+  MC1R:"Melanocortin receptor. Variants are linked to red hair and fair skin.",
+  EGFR:"Growth-factor receptor, a key target in cancer therapy.",
+  KRAS:"Signalling switch, frequently mutated in cancers.",
+  ACTN3:"Fast-twitch muscle protein, the so-called 'sprint gene'.",
+  F8:"Clotting factor VIII. Variants cause haemophilia A.",
+  PAH:"Phenylalanine metabolism. Variants cause phenylketonuria (PKU).",
+  SOD1:"Antioxidant enzyme linked to some forms of ALS.",
+  APP:"Amyloid precursor protein, central to Alzheimer's research.",
+  MTHFR:"Folate metabolism enzyme.",
+  CCR5:"Immune receptor. A deletion variant blocks some HIV strains.",
+  HLA_A:"Immune recognition (HLA system).",
+  TTN:"Titin, the largest known human protein.",
+  GJB2:"Connexin 26. A common cause of inherited hearing loss.",
+  FBN1:"Fibrillin. Variants cause Marfan syndrome.",
+  SRY:"On the Y chromosome. Triggers male development.",
+  XIST:"Non-coding RNA that silences one X chromosome in females.",
+  MYC:"Master regulator of cell growth."
+};
+var DAILY=["BRCA1","TP53","CFTR","HBB","INS","APOE","FOXP2","HTT","DMD","MYH7","LCT","OCA2","MC1R","EGFR","KRAS","ACTN3","F8","PAH","SOD1","APP","MTHFR","CCR5","TTN","GJB2","FBN1","SRY","XIST","MYC","BRCA2","APOE"];
+var SUGG=["BRCA1","TP53","CFTR","HBB","INS","APOE","FOXP2","HTT","DMD","MYH7"];
+var offline=false;
+function banner(on){offline=offline||on;$("banner").classList.toggle("on",!!on)}
+function getJ(path,type){
+  var key="api:"+path;
+  var url=API+path+(path.indexOf("?")>-1?"&":"?")+"content-type="+(type==="text"?"text/plain":"application/json");
+  return fetch(url).then(function(r){
+    if(r.status===429)throw new Error("rate");if(!r.ok)throw new Error("http "+r.status);return type==="text"?r.text():r.json();
+  }).then(function(d){GM.cset(key,{t:Date.now(),d:d});return d}).catch(function(err){
+    var c=GM.cget(key);if(c){banner(true);return c.d}throw err;
+  });
+}
+GM.getJ=getJ;
+
+/* ---------- genes ---------- */
+var cur=null,lastQ="",tmr=null;
+function cleanDesc(d){return(d||"No description").replace(/\s*\[Source:.*?\]/,"")}
+function loadGene(sym,opts){
+  sym=String(sym||"").trim().toUpperCase();if(!sym)return Promise.resolve();
+  opts=opts||{};
+  var box=$("gRes");if(box)box.innerHTML='<div class="card muted">Fetching '+esc(sym)+' from Ensembl…</div>';
+  return getJ("/lookup/symbol/homo_sapiens/"+encodeURIComponent(sym)+"?expand=1").then(function(g){
+    cur=g;S.genes[g.display_name]={chr:g.seq_region_name,start:g.start,end:g.end};GM.cset("genes",S.genes);
+    if(S.tab==="Genes")renderGene();
+    var len=Math.min(120,g.end-g.start+1);
+    var region=g.strand<0?(g.seq_region_name+":"+(g.end-len+1)+".."+g.end+":-1"):(g.seq_region_name+":"+g.start+".."+(g.start+len-1)+":1");
+    return getJ("/sequence/region/human/"+region,"text").then(function(seq){
+      seq=String(seq).trim().toUpperCase().replace(/[^ACGT]/g,"");
+      if(seq.length)GM.setSeq(seq,g.display_name+"_5prime");
+      if(opts.gotd)gotd(g);
+    }).then(function(){if(S.tab==="Genes")loadNeighbours()});
+  }).catch(function(e){
