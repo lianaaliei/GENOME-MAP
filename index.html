@@ -720,3 +720,71 @@ GM.panels.Chromosomes=function(el){
 };
 document.addEventListener("click",function(e){var g=e.target.closest&&e.target.closest(".chr[data-c]");if(g){chrSel=g.dataset.c;GM.go("Chromosomes")}});
 document.addEventListener("keydown",function(e){if(e.key==="Enter"){var g=e.target.closest&&e.target.closest(".chr[data-c]");if(g){chrSel=g.dataset.c;GM.go("Chromosomes")}}});
+
+/* ---------- mutations ---------- */
+var M={type:"missense",pos:20,base:"T",before:null,after:null,info:""};
+var TYPES=[["substitution","Substitution"],["missense","Missense"],["nonsense","Nonsense"],["silent","Silent"],["insertion","Insertion"],["deletion","Deletion"],["frameshift","Frameshift (+2)"]];
+var EXPL={
+  substitution:"One base is swapped for another. Its effect depends on whether the codon still codes for the same amino acid.",
+  missense:"A substitution that changes one amino acid to another. The protein may fold or work differently, as in sickle-cell disease.",
+  nonsense:"A substitution that creates a stop codon early, so the protein is cut short and usually doesn't work.",
+  silent:"The base changes but the codon still codes for the same amino acid, thanks to the redundancy of the genetic code.",
+  insertion:"One extra base shifts every codon after it (a frameshift), scrambling the rest of the protein.",
+  deletion:"Losing one base shifts the reading frame, so every amino acid after it can change, often hitting an early stop.",
+  frameshift:"Adding a number of bases that isn't a multiple of three shifts the reading frame from that point on."
+};
+function mutate(seq,type,p,base){
+  var s=seq.split(""),info="",changed=[p];
+  function tryCodon(test){var c0=Math.floor(p/3)*3;var orig=GM.CODON[seq.substr(c0,3)];
+    for(var k=2;k>=0;k--)for(var j=0;j<4;j++){var b="ACGT"[j];if(b===seq[c0+k])continue;var cod=seq.substr(c0,3).split("");cod[k]=b;var na=GM.CODON[cod.join("")];if(test(orig,na)){var t=s.slice();t[c0+k]=b;return{seq:t.join(""),pos:c0+k}}}return null}
+  if(type==="substitution"){if(base===s[p])base="ACGT"[("ACGT".indexOf(base)+1)%4];s[p]=base;return{seq:s.join(""),pos:[p]}}
+  if(type==="missense"){var r=tryCodon(function(o,n){return n!==o&&n!=="*"&&o!=="*"});return r?{seq:r.seq,pos:[r.pos]}:null}
+  if(type==="nonsense"){var r2=tryCodon(function(o,n){return n==="*"&&o!=="*"});return r2?{seq:r2.seq,pos:[r2.pos]}:null}
+  if(type==="silent"){var r3=tryCodon(function(o,n){return n===o});return r3?{seq:r3.seq,pos:[r3.pos]}:null}
+  if(type==="insertion"){s.splice(p,0,base);return{seq:s.join(""),pos:[p]}}
+  if(type==="deletion"){s.splice(p,1);return{seq:s.join(""),pos:[Math.max(0,p-1)]}}
+  if(type==="frameshift"){s.splice(p,0,"G","A");return{seq:s.join(""),pos:[p,p+1]}}
+}
+function codonHtml(seq,marks,rna){var h="";for(var i=0;i<seq.length;i++){var c=rna&&seq[i]==="T"?"U":seq[i];var m=marks.indexOf(i)>-1;h+=(i%3===0&&i?" ":"")+(m?'<span class="m">'+c+"</span>":c)}return h}
+function protDiff(a,b){var h="";for(var i=0;i<Math.max(a.length,b.length);i++){var x=b[i];if(x==null)break;var d=a[i]!==x;h+='<span style="background:'+(d?"#ff2d55":GM.AACOL[GM.aaClass(x)])+(d?";box-shadow:0 0 0 2px rgba(255,45,85,.35)":"")+'">'+GM.AA3[x]+"</span>"}return h}
+GM.panels.Mutations=function(el){
+  var n=S.seq.length;if(M.pos>=n)M.pos=Math.min(20,n-1);
+  el.innerHTML='<div class="sec"><h3>Mutation type</h3><div class="chips">'+TYPES.map(function(t){return '<button class="chip'+(M.type===t[0]?" on":"")+'" data-mt="'+t[0]+'">'+t[1]+"</button>"}).join("")+'</div></div>'+
+  '<div class="sec"><h3>Position · <span id="mPosT" style="color:var(--v)">'+(M.pos+1)+" ("+S.seq[M.pos]+")"+'</span></h3><input type="range" id="mPos" min="0" max="'+(n-1)+'" value="'+M.pos+'" style="width:100%;accent-color:#5b4cf0;min-height:32px" aria-label="Mutation position">'+
+  ((M.type==="substitution"||M.type==="insertion")?'<div class="chips" style="margin-top:6px">'+["A","C","G","T"].map(function(b){return '<button class="chip'+(M.base===b?" on":"")+'" data-mb="'+b+'" style="color:'+GM.COL[b]+'">'+b+"</button>"}).join("")+"</div>":"")+'</div>'+
+  '<div class="sec grid2"><button class="btn pri" id="mGo">'+ic("mut",15)+'Mutate</button><button class="btn" id="mSickle">Sickle-cell</button></div>'+
+  '<div class="sec" id="mOut"><p class="note">'+EXPL[M.type]+'</p></div>';
+  $("mPos").oninput=function(){M.pos=+this.value;$("mPosT").textContent=(M.pos+1)+" ("+S.seq[M.pos]+")";S.sel=[M.pos,M.pos];S.off=Math.max(0,M.pos-Math.floor(S.win/2));GM.clampOff();GM.renderSel();GM.updHud()};
+  $("mGo").onclick=function(){run()};
+  $("mSickle").onclick=function(){
+    var hbb="ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGG";
+    GM.setSeq(hbb,"HBB_coding");M.type="substitution";M.pos=19;M.base="T";GM.go("Mutations");run("Sickle-cell: HBB codon 6 GAG to GTG turns glutamic acid (Glu) into valine (Val). Haemoglobin then clumps at low oxygen and red cells bend into a sickle shape. One copy gives sickle-cell trait; two copies cause the disease.");
+  };
+  if(M.before)show();
+};
+function run(custom){
+  var before=S.seq,r=mutate(before,M.type,M.pos,M.base);
+  if(!r){$("mOut").innerHTML='<div class="card muted">No '+M.type+' change is possible at this codon. Try another position.</div>';return}
+  M.before=before;M.after=r.seq;M.marks=r.pos;M.info=custom||EXPL[M.type];
+  var keepName=S.name;GM.setSeq(r.seq,keepName.replace(/_mut$/,"")+"_mut");
+  var until=Date.now()+2600;r.pos.forEach(function(p){S.flash[p]=until});
+  S.sel=[r.pos[0],r.pos[r.pos.length-1]];S.off=Math.max(0,r.pos[0]-Math.floor(S.win/2));GM.clampOff();GM.renderSel();GM.updHud();
+  GM.go("Mutations");
+}
+function show(){
+  var a=M.before,b=M.after,pa=GM.translate(a),pb=GM.translate(b);
+  var marks=M.marks,cut=Math.max(0,Math.floor(marks[0]/3)*3-9),end=Math.min(Math.max(a.length,b.length),cut+36);
+  function sl(s){return s.slice(cut,end)}
+  var mk=marks.map(function(m){return m-cut});
+  var aaFrom=Math.floor(cut/3),aaTo=Math.ceil(end/3);
+  $("mOut").innerHTML='<div class="cmp">'+
+  '<div class="card"><label>DNA before</label><div class="seq">'+codonHtml(sl(a),[],false)+'</div></div>'+
+  '<div class="card" style="border-color:rgba(255,45,85,.4)"><label>DNA after</label><div class="seq">'+codonHtml(sl(b),mk,false)+'</div></div>'+
+  '<div class="card"><label>mRNA after</label><div class="seq">'+codonHtml(sl(b),mk,true)+'</div></div>'+
+  '<div class="card"><label>Protein before</label><div class="aa">'+protDiff(pa.slice(aaFrom,aaTo),pa.slice(aaFrom,aaTo))+'</div></div>'+
+  '<div class="card"><label>Protein after</label><div class="aa">'+protDiff(pa.slice(aaFrom,aaTo),pb.slice(aaFrom,aaTo))+'</div></div>'+
+  '</div><p class="note">'+esc(M.info)+'</p>';
+}
+
+/* ---------- inheritance ---------- */
+var I={mode:"mono",p1:"Aa",p2:"Aa",d1:"AaBb",d2:"AaBb",preset:"pea"};
