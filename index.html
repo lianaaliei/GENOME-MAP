@@ -788,3 +788,74 @@ function show(){
 
 /* ---------- inheritance ---------- */
 var I={mode:"mono",p1:"Aa",p2:"Aa",d1:"AaBb",d2:"AaBb",preset:"pea"};
+var PRE={
+  pea:{name:"Mendel's peas",A:"Y",a:"y",dom:"Yellow seed",rec:"Green seed",B:"R",b:"r",dom2:"Round",rec2:"Wrinkled"},
+  sickle:{name:"Sickle-cell",A:"A",a:"S",dom:"No disease",rec:"Sickle-cell disease",carrier:"Carrier (trait)",B:"R",b:"r",dom2:"Trait B",rec2:"trait b"},
+  eye:{name:"Eye colour (simplified)",A:"B",a:"b",dom:"Brown",rec:"Blue",B:"G",b:"g",dom2:"Dark hair",rec2:"Light hair"}
+};
+function gam1(g){return[g[0],g[1]]}
+function gam2(g){var a=[g[0],g[1]],b=[g[2],g[3]],o=[];a.forEach(function(x){b.forEach(function(y){o.push(x+y)})});return o}
+function sortG(x){return x.split("").sort(function(p,q){var up=p===p.toUpperCase(),uq=q===q.toUpperCase();return up===uq?0:up?-1:1}).join("")}
+function phen1(g,P){var d=g!==g.toLowerCase();if(P.carrier&&g[0]!==g[1]&&d)return P.carrier;return d?P.dom:P.rec}
+function disp(g,P){return g.replace(/A/g,P.A).replace(/a/g,P.a).replace(/B/g,P.B).replace(/b/g,P.b)}
+function genoOpts(sel,two){var o=two?["AABB","AABb","AaBB","AaBb","Aabb","aaBb","aabb","AAbb","aaBB"]:["AA","Aa","aa"];var P=PRE[I.preset];return o.map(function(x){return '<option value="'+x+'"'+(x===sel?" selected":"")+">"+disp(x,P)+"</option>"}).join("")}
+GM.panels.Inheritance=function(el){
+  var P=PRE[I.preset],two=I.mode==="di";
+  var g1=two?gam2(I.d1):gam1(I.p1),g2=two?gam2(I.d2):gam1(I.p2);
+  var cells=[],counts={},pcounts={};
+  var grid='<div class="pun" style="grid-template-columns:repeat('+(g2.length+1)+',1fr)"><div class="h">×</div>'+g2.map(function(x){return '<div class="h">'+disp(x,P)+"</div>"}).join("");
+  g1.forEach(function(a,i){grid+='<div class="h">'+disp(a,P)+"</div>";g2.forEach(function(b,j){
+    var g=two?sortG(a[0]+b[0])+sortG(a[1]+b[1]):sortG(a+b);
+    var ph=two?phen1(g.substr(0,2),P)+" · "+(g.substr(2)!==g.substr(2).toLowerCase()?P.dom2:P.rec2):phen1(g,P);
+    counts[g]=(counts[g]||0)+1;pcounts[ph]=(pcounts[ph]||0)+1;cells.push(ph);
+    var dom=two?(g.substr(0,2)!==g.substr(0,2).toLowerCase()):(g!==g.toLowerCase());
+    grid+='<div class="'+(dom?"dom":"rec")+'" style="animation-delay:'+((i*g2.length+j)*35)+'ms;font-size:'+(two?11:13)+'px" title="'+esc(ph)+'">'+disp(g,P)+"</div>"})});
+  grid+="</div>";
+  var tot=g1.length*g2.length,PC=["#5b4cf0","#35c6f4","#ff4f7b","#ffc53d","#2fe0b5"];
+  var phs=Object.keys(pcounts);
+  var ratio='<div class="ratio">'+phs.map(function(k,i){return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+PC[i%5]+';margin-right:6px"></i>'+esc(k)+'</span><div class="bar"><i style="width:'+(pcounts[k]/tot*100)+'%;background:'+PC[i%5]+'"></i></div><b style="font-family:var(--mono)">'+pcounts[k]+"/"+tot+"</b>"}).join("")+"</div>";
+  var gr='<p class="muted" style="margin:8px 0 0">Genotypes: '+Object.keys(counts).map(function(k){return disp(k,P)+" "+counts[k]}).join(" · ")+"</p>";
+  el.innerHTML='<div class="sec"><h3>Preset</h3><div class="chips">'+Object.keys(PRE).map(function(k){return '<button class="chip'+(I.preset===k?" on":"")+'" data-ip="'+k+'">'+PRE[k].name+"</button>"}).join("")+'</div></div>'+
+  '<div class="sec"><h3>Cross</h3><div class="chips" style="margin-bottom:10px"><button class="chip'+(two?"":" on")+'" data-im="mono">Monohybrid</button><button class="chip'+(two?" on":"")+'" data-im="di">Dihybrid</button></div>'+
+  '<div class="grid2"><select class="input" id="iP1" aria-label="Parent 1 genotype">'+genoOpts(two?I.d1:I.p1,two)+'</select><select class="input" id="iP2" aria-label="Parent 2 genotype">'+genoOpts(two?I.d2:I.p2,two)+'</select></div></div>'+
+  '<div class="sec"><h3>Punnett square</h3>'+grid+'</div><div class="sec"><h3>Expected phenotypes</h3>'+ratio+gr+'</div>'+
+  '<div class="sec"><button class="btn pri" id="iSim" style="width:100%">'+ic("play",14)+'Simulate 100 offspring</button><div id="iSimOut"></div></div>'+
+  (I.preset==="eye"?'<p class="muted">Real eye colour involves many genes. This single-gene model is a teaching simplification.</p>':"");
+  $("iP1").onchange=function(){if(two)I.d1=this.value;else I.p1=this.value;GM.go("Inheritance")};
+  $("iP2").onchange=function(){if(two)I.d2=this.value;else I.p2=this.value;GM.go("Inheritance")};
+  $("iSim").onclick=function(){
+    var out=$("iSimOut"),res={},dots="";
+    for(var k=0;k<100;k++){var ph=cells[Math.random()*cells.length|0];res[ph]=(res[ph]||0)+1;dots+='<i style="background:'+PC[phs.indexOf(ph)%5]+';animation-delay:'+(k*14)+'ms"></i>'}
+    out.innerHTML='<div class="dots">'+dots+'</div><div class="ratio">'+phs.map(function(p,i){var o=res[p]||0,e=pcounts[p]/tot*100;return '<span>'+esc(p)+'</span><div class="bar"><i style="width:'+o+'%;background:'+PC[i%5]+'"></i></div><b style="font-family:var(--mono)">'+o+" <span class='muted'>(exp. "+e.toFixed(0)+")</span></b>"}).join("")+'</div><p class="muted">Chance makes real results drift from the expected ratio. Run it again and compare.</p>';
+  };
+};
+document.addEventListener("click",function(e){
+  var t=e.target.closest&&e.target.closest("[data-mt],[data-mb],[data-ip],[data-im]");if(!t)return;
+  if(t.dataset.mt){M.type=t.dataset.mt;M.before=null;GM.go("Mutations")}
+  else if(t.dataset.mb){M.base=t.dataset.mb;GM.go("Mutations")}
+  else if(t.dataset.ip){I.preset=t.dataset.ip;GM.go("Inheritance")}
+  else if(t.dataset.im){I.mode=t.dataset.im;GM.go("Inheritance")}
+});
+
+/* ---------- startup ---------- */
+function splash(){
+  var sp=$("splash"),t=$("splashT"),lines=["Loading helix engine","Linking Ensembl GRCh38","Ready"],i=0,done=false;
+  function end(){if(done)return;done=true;sp.classList.add("off")}
+  sp.addEventListener("click",end);
+  (function next(){if(done)return;if(i>=lines.length){setTimeout(end,250);return}t.textContent=lines[i++];setTimeout(next,480)})();
+  setTimeout(end,2600);
+}
+function boot(){
+  S.genes=GM.cget("genes")||{};
+  GM.start();splash();
+  var st=$("status"),stT=$("statusT");
+  getJ("/info/data").then(function(d){var rel=d&&d.releases&&d.releases[0];st.classList.toggle("off",offline);stT.textContent=(offline?"Saved data":"Ensembl live")+" · GRCh38"+(rel?" · release "+rel:"")}).catch(function(){st.classList.add("off");stT.textContent="Offline · built-in data";banner(true)});
+  getJ("/info/assembly/homo_sapiens").then(function(a){S.asm=(a.top_level_region||[]).filter(function(r){return r.coord_system==="chromosome"});if(S.tab==="Chromosomes")GM.go("Chromosomes")}).catch(function(){});
+  var day=Math.floor(Date.now()/864e5);var sym=DAILY[day%DAILY.length];
+  loadGene(sym,{gotd:true});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
+</script>
+</body>
+</html>
