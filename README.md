@@ -47,3 +47,43 @@ All data comes from the public [Ensembl REST API](https://rest.ensembl.org). No 
 | `/lookup/symbol/homo_sapiens/{symbol}` | Gene details and transcripts |
 | `/sequence/region/human/{region}` | Real DNA sequence |
 | `/overlap/region/human/{region}?feature=gene` | Neighbouring genes |
+
+## Auto-update and offline mode
+
+- Every time it opens, the app checks the latest Ensembl release and loads a new **Gene of the day**.
+- Responses are cached in `localStorage`. If the network is unavailable, saved data or a built-in sample is used and a small offline notice appears.
+- Nothing needs manual maintenance.
+
+## Run it
+
+No build step and no dependencies.
+
+```bash
+# open index.html directly, or serve the folder:
+python -m http.server 8000
+# then visit http://localhost:8000
+```
+
+## Deploy
+
+It is a static site, so it works on **GitHub Pages**, **Netlify**, **Vercel**, **Cloudflare Pages**, or any static host. Upload the folder as-is.
+
+## Project structure
+
+```
+GENOME-MAP/
+├── index.html   # the whole app (HTML, CSS, JS)
+└── README.md
+```
+
+## Browser support
+
+Current versions of Chrome, Edge, Firefox and Safari, on both desktop and mobile.
+
+## Credits
+
+Genomic data: [Ensembl](https://www.ensembl.org), GRCh38 assembly.
+
+## License
+
+MIT
