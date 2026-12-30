@@ -1,4 +1,4 @@
-# GENOME MAP — Interactive Genetics Atlas
+# GENOME MAP: Interactive Genetics Atlas
 
 GENOME MAP is an interactive, educational genetics explorer. It renders DNA as a rotating 3D double helix, loads real human gene data live from Ensembl, and covers genes, chromosomes, mutations and inheritance in one responsive app.
 
